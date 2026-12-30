@@ -27,6 +27,24 @@ def set_status(state: str, message: str) -> None:
         _status.update(state=state, message=message)
 
 
+def click_login(page, password_field) -> None:
+    # O botão do EduCare pode ser renderizado como input, button ou elemento de texto.
+    candidates = [
+        page.locator('input[type="submit"]:visible'),
+        page.locator('button:visible'),
+        page.get_by_text("ENTRAR", exact=True),
+    ]
+    for locator in candidates:
+        try:
+            if locator.count() > 0:
+                locator.first.click(timeout=5000)
+                return
+        except Exception:
+            continue
+    # Fallback acessível: submeter o formulário pelo campo de senha.
+    password_field.press("Enter", timeout=5000)
+
+
 def run() -> None:
     username = keyring.get_password(SERVICE, "username")
     password = keyring.get_password(SERVICE, "password")
@@ -39,27 +57,49 @@ def run() -> None:
             browser = p.chromium.launch(headless=False)
             page = browser.new_page()
             page.goto(URL, wait_until="domcontentloaded", timeout=60000)
-            password_field = page.locator('input[type="password"]').first
+
+            set_status("running", "Preenchendo Código ou CPF e senha...")
+            password_field = page.locator('input[type="password"]:visible').first
             password_field.wait_for(state="visible", timeout=30000)
             user_fields = page.locator('input:not([type="password"]):not([type="hidden"]):visible')
             if user_fields.count() < 1:
                 raise RuntimeError("Campo Código ou CPF não localizado.")
             user_fields.first.fill(username)
             password_field.fill(password)
-            page.get_by_text("ENTRAR", exact=True).first.click()
-            page.wait_for_load_state("domcontentloaded", timeout=30000)
-            page.wait_for_timeout(1500)
+
+            set_status("running", "Enviando login...")
+            click_login(page, password_field)
+            page.wait_for_timeout(2500)
+
+            # Detecta se o login ficou na própria tela (senha inválida, aviso ou MFA).
+            if page.locator('input[type="password"]:visible').count() > 0:
+                set_status("error", "O EduCare ainda está na tela de login. Confira as credenciais ou conclua alguma verificação solicitada no navegador.")
+                return
+
             set_status("running", "Selecionando Sistema Acadêmico...")
-            page.get_by_text("Sistema acadêmico", exact=False).first.click()
-            page.wait_for_load_state("domcontentloaded", timeout=30000)
-            page.wait_for_timeout(1000)
-            set_status("running", "Abrindo Cadastro → Segurança...")
-            page.get_by_text("Cadastro", exact=True).first.hover()
-            page.wait_for_timeout(500)
-            page.get_by_text("Segurança", exact=True).first.hover()
-            page.wait_for_timeout(500)
-            page.get_by_text("Acesso usuário", exact=False).first.click()
-            page.wait_for_load_state("domcontentloaded", timeout=30000)
+            academic = page.get_by_text("Sistema acadêmico", exact=False).first
+            academic.wait_for(state="visible", timeout=30000)
+            academic.click(timeout=15000)
+            page.wait_for_timeout(1500)
+
+            set_status("running", "Abrindo Cadastro...")
+            cadastro = page.get_by_text("Cadastro", exact=True).first
+            cadastro.wait_for(state="visible", timeout=20000)
+            cadastro.hover(timeout=10000)
+            page.wait_for_timeout(700)
+
+            set_status("running", "Abrindo Segurança...")
+            seguranca = page.get_by_text("Segurança", exact=True).first
+            seguranca.wait_for(state="visible", timeout=15000)
+            seguranca.hover(timeout=10000)
+            page.wait_for_timeout(700)
+
+            set_status("running", "Abrindo Acesso usuário...")
+            acesso = page.get_by_text("Acesso usuário", exact=False).first
+            acesso.wait_for(state="visible", timeout=15000)
+            acesso.click(timeout=15000)
+            page.wait_for_timeout(1500)
+
             set_status("success", "Tela Acesso usuário aberta. O navegador ficará disponível para você.")
             while not page.is_closed():
                 page.wait_for_timeout(1000)
