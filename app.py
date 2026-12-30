@@ -13,6 +13,7 @@ from pathlib import Path
 
 import psutil
 import webview
+import educare
 from flask import Flask, jsonify, request, render_template
 
 ROOT = Path(__file__).resolve().parent
@@ -191,3 +192,21 @@ if __name__ == "__main__":
     threading.Thread(target=start_server, daemon=True).start()
     webview.create_window("KENO AUTOMATION", "http://127.0.0.1:8765", width=1280, height=820, min_size=(980, 650))
     webview.start()
+
+@app.get("/api/educare/status")
+def educare_status():
+    return jsonify(educare.get_status())
+
+@app.post("/api/educare/credentials")
+def educare_credentials():
+    data = request.get_json(force=True)
+    try:
+        educare.save_credentials(data.get("username", ""), data.get("password", ""))
+        return jsonify({"ok": True, "message": "Credenciais armazenadas no cofre de credenciais do Windows."})
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 400
+
+@app.post("/api/educare/start")
+def educare_start():
+    educare.start()
+    return jsonify({"ok": True, "message": "Automação do EduCare iniciada."})
