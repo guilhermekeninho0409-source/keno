@@ -30,8 +30,10 @@ Abra Configurações no aplicativo:
 - A limpeza só considera arquivos individuais em pastas temporárias com mais de sete dias e exige confirmação.
 - Nenhum backup é executado sem fontes configuradas.
 - Nenhum arquivo pessoal é enviado ao GitHub.
+- As credenciais do EduCare são armazenadas pelo `keyring` no cofre de credenciais do Windows; não são gravadas no repositório nem no `settings.json`.
+- A automação do EduCare abre um navegador visível com Playwright e navega até Cadastro → Segurança → Acesso usuário. O usuário deve respeitar MFA/CAPTCHA quando solicitados.
 - O módulo de programas só inicia executáveis presentes na lista permitida em `%APPDATA%\KenoAutomation\settings.json`.
 - O organizador de arquivos é apenas uma tela informativa na versão 0.1.0; não move arquivos.
 
 ## Estado da versão
-Primeira base funcional: painel, métricas, biblioteca SQL local, status Git, prévia e confirmação de limpeza, backup ZIP de arquivos selecionados e inicialização com Windows.
+Base funcional: painel, métricas, biblioteca SQL local, status Git, prévia e confirmação de limpeza, backup ZIP, inicialização com Windows e primeiro fluxo assistido de navegação do EduCare.
