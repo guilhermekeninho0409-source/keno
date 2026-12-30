@@ -187,12 +187,6 @@ def launch_program():
 def start_server():
     app.run(host="127.0.0.1", port=8765, debug=False, use_reloader=False, threaded=True)
 
-if __name__ == "__main__":
-    init_db()
-    threading.Thread(target=start_server, daemon=True).start()
-    webview.create_window("KENO AUTOMATION", "http://127.0.0.1:8765", width=1280, height=820, min_size=(980, 650))
-    webview.start()
-
 @app.get("/api/educare/status")
 def educare_status():
     return jsonify(educare.get_status())
@@ -210,3 +204,9 @@ def educare_credentials():
 def educare_start():
     educare.start()
     return jsonify({"ok": True, "message": "Automação do EduCare iniciada."})
+
+if __name__ == "__main__":
+    init_db()
+    threading.Thread(target=start_server, daemon=True).start()
+    webview.create_window("KENO AUTOMATION", "http://127.0.0.1:8765", width=1280, height=820, min_size=(980, 650))
+    webview.start()
